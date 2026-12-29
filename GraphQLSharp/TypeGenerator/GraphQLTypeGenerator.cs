@@ -78,18 +78,9 @@ public class GraphQLTypeGenerator
                   }
                   interfaces {
                     ...fragType
-                    fields(includeDeprecated: true) {
-                      ...fragField
-                    }
                   }
                   possibleTypes {
                     ...fragType
-                    fields(includeDeprecated: true) {
-                      ...fragField
-                    }
-                    interfaces {
-                      ...fragType
-                    }
                   }
                   enumValues(includeDeprecated: true) {
                     name
@@ -245,10 +236,10 @@ public class GraphQLTypeGenerator
             str.AppendLine($"public {typeName}? As{typeName}() => this as {typeName};");
         }
 
-        var commonFields = possibleTypes.First().fields.AsEnumerable();
+        var commonFields = typeNameToType[possibleTypes.First().name].fields.AsEnumerable();
         foreach (var t in possibleTypes.Skip(1))
         {
-            commonFields = commonFields.IntersectBy(t.fields.Select(f => (GenerateTypeName(f.type, options), f.name)),
+            commonFields = commonFields.IntersectBy(typeNameToType[t.name].fields.Select(f => (GenerateTypeName(f.type, options), f.name)),
                                                     f => (GenerateTypeName(f.type, options), f.name));
         }
 
@@ -292,7 +283,7 @@ public class GraphQLTypeGenerator
 
         type.fields
             //interface shouldn't redeclare fields already declare in parent interfaces
-            .Where(f => (type.interfaces ?? []).SelectMany(i => i.fields).Where(f2 => f2.name == f.name).IsEmpty())
+            .Where(f => (type.interfaces ?? []).SelectMany(i => typeNameToType[i.name].fields).Where(f2 => f2.name == f.name).IsEmpty())
             .ForEach(f => GenerateField(ctx, type, f, options));
 
         str.AppendLine("}");
